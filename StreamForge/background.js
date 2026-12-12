@@ -3,6 +3,7 @@ import {extensionForMediaMime} from './export.js';
 import {subtitleSegments,mergeWebVttToSrt} from './subtitle-export.js';
 import {HistoryStore,TERMINAL_STATES,HISTORY_KEY} from './download-history.js';
 import { classifyCandidate, cleanUrl, displayName, makeCandidateKey, safeHostname, extensionFromUrl, safeFilename, hlsProbeContainsVariant } from "./media.js";
+import {mediaResponseInfo} from './media-groups.js';
 import { shouldRetryStatus, describeFetchFailure, failureInfo, formatDiagnostic, backoffMs } from "./network.js";
 import { profileFromObservedHeaders, cookieHeaderFromCookies, buildRequestHeaderRule, summarizeRequestProfile } from "./request-profile.js";
 import { buildMediaBasename, suggestNaming, validateNaming } from "./naming.js";
@@ -364,6 +365,11 @@ async function addCandidate(tabId, partial) {
     origin: partial.origin || "", requestProfile: partial.requestProfile || { referer: cleanUrl(partial.referer) || "", origin: partial.origin || "", accept: "", acceptLanguage: "" },
     frameId: Number.isInteger(partial.frameId) ? partial.frameId : -1, source: partial.source || "network",
     contentType: partial.contentType || "", contentLength: Number(partial.contentLength || 0),
+    responseStatus: Number(partial.responseStatus||0), partial:!!partial.partial,
+    contentRange: String(partial.contentRange||'').slice(0,100),
+    rangeStart: Number.isSafeInteger(partial.rangeStart)?partial.rangeStart:null,
+    rangeTotal: Number(partial.rangeTotal||0),
+    observedHeight: Number(partial.observedHeight||0),
     previewUrl: await choosePreview(tabId, partial), probe: partial.probe || null, mediaMeta,
     naming: partial.naming || suggestNaming({ mediaMeta, title: partial.title || displayName(url) }), namingAuto: partial.namingAuto !== false,
     firstSeen: partial.firstSeen || Date.now(), lastSeen: Date.now(), hits: 1
@@ -378,7 +384,14 @@ async function addCandidate(tabId, partial) {
     const mergedMeta = mediaMetaScore(candidate.mediaMeta||{}) >= mediaMetaScore(old.mediaMeta||{}) ? candidate.mediaMeta : old.mediaMeta;
     const namingAuto = old.namingAuto === false ? false : true;
     const mergedNaming = namingAuto ? suggestNaming({mediaMeta:mergedMeta,title:candidate.title||old.title}) : old.naming;
-    items.unshift({ ...old, ...candidate, id: old.id, firstSeen: old.firstSeen, hits: (old.hits || 1) + 1, previewUrl: candidate.previewUrl || old.previewUrl || "", probe: old.probe || candidate.probe || null, mediaMeta: mergedMeta || {}, naming: mergedNaming, namingAuto, requestProfile, frameId, referer: requestProfile?.referer || candidate.referer || old.referer || "", origin: requestProfile?.origin || candidate.origin || old.origin || "" });
+    const keepOldResponse=(!old.partial&&candidate.partial)||(old.contentLength>candidate.contentLength&&!candidate.partial&&!old.partial);
+    const originalResponse=keepOldResponse?{
+      contentLength:old.contentLength,responseStatus:old.responseStatus,partial:old.partial,
+      contentRange:old.contentRange,rangeStart:old.rangeStart,rangeTotal:old.rangeTotal
+    }:{};
+    items.unshift({ ...old, ...candidate, ...originalResponse,
+      observedHeight:Math.max(Number(old.observedHeight||0),Number(candidate.observedHeight||0)),
+      id: old.id, firstSeen: old.firstSeen, hits: (old.hits || 1) + 1, previewUrl: candidate.previewUrl || old.previewUrl || "", probe: old.probe || candidate.probe || null, mediaMeta: mergedMeta || {}, naming: mergedNaming, namingAuto, requestProfile, frameId, referer: requestProfile?.referer || candidate.referer || old.referer || "", origin: requestProfile?.origin || candidate.origin || old.origin || "" });
   } else items.unshift(candidate);
   await writeTab(tabId, items);
 }
@@ -553,8 +566,9 @@ chrome.webRequest.onHeadersReceived.addListener(details => {
   const contentType = getHeader(details.responseHeaders, "content-type");
   const kind = classifyCandidate({ url: details.url, contentType, resourceType: details.type }); if (!kind) return;
   const ctx = requestContext.get(details.requestId) || {}; const contentLength = Number(getHeader(details.responseHeaders, "content-length") || 0);
+  const responseInfo=mediaResponseInfo(details.responseHeaders,details.statusCode);
   chrome.tabs.get(details.tabId).then(tab => addCandidate(details.tabId, {
-    url: details.url, kind, contentType, contentLength, resourceType: details.type,
+    url: details.url, kind, contentType, contentLength, ...responseInfo, resourceType: details.type,
     pageUrl: tab.url || "", frameUrl: details.documentUrl || details.initiator || "",
     referer: ctx.referer || details.documentUrl || tab.url || "", origin: ctx.origin || "", requestProfile: ctx.requestProfile || {}, frameId: Number.isInteger(ctx.frameId) ? ctx.frameId : details.frameId,
     title: tab.title || "", source: "network"
