@@ -1,5 +1,15 @@
 # StreamForge Browser Connector – Changelog
 
+## v1.8.13 – Nur den bestätigten HLS-Hauptstream anzeigen
+
+- Wenn eine Episodenseite einen analysierten, unverschlüsselten HLS-Master mit nachgewiesenen Qualitätsvarianten hat (z. B. Black Clover mit 720p, 1,1 Mbps, 24 fps), zeigt StreamForge in der **Standardansicht nur den besten HLS-Master**.
+- Die vielen `MEDIA`-/Range-/Variantentreffer dieser Episodenseite werden aus der normalen Kartenansicht ausgeblendet. Der Popup-Zähler **und das Badge am Erweiterungsicon** zählen jetzt die tatsächlich sichtbaren Streams statt roher Netzwerkrequests (z. B. **1 statt 10**).
+- Alle Originalkandidaten bleiben intern erhalten. Über den Filter `MEDIA` oder `HLS` können alternative Anfragen weiterhin gefunden werden, falls ein atypischer Player sie benötigt.
+- Kein HLS-Master mit verifizierter Auflösung vorhanden? StreamForge behält die bisherige Gruppierung bei, damit nichts fälschlich als 720p markiert wird.
+- Aktiv laufende/gespeicherte Downloads werden nicht verborgen, und Quellen anderer Episodenseiten bleiben separat.
+- Die bestehende HLS-/DASH-Download-Engine und das Muxing wurden nicht verändert. Neue Tests prüfen 10→1, Browser-Badge, Qualitätsprüfung, Fallbacks, parallele Downloads und verschiedene Episoden.
+
+
 ## v1.8.12 – Aktualisierte Video-Player: Medienanfragen gruppieren
 
 - Mehrere direkte Medienanfragen desselben Players/CDN-Hosts innerhalb einer Episodenseite erscheinen **als eine Karte mit Auswahlmenü** statt als 12 einzelne Karten. **Alle Ursprungs-URLs bleiben erhalten und auswählbar**; andere Hoster, andere Episodenseiten, separate Audio- und HLS-/DASH-Treffer bleiben getrennt.
