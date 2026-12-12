@@ -28,12 +28,18 @@ export function libraryParts(naming, extension='.mp4', placement='library', cate
   if(placement==='category')return {folders,filename};
   return {folders:[container,...folders],filename};
 }
-export function downloadsRelativePath(naming,extension='.mp4'){
-  const {folders,filename}=libraryParts(naming,extension,'library');
+export function downloadsRelativePath(naming,extension='.mp4',category=''){
+  // Keep the 1.8.10 Movies/Shows paths unless the user explicitly selected
+  // a Jellyfin category in the current connector.
+  const {folders,filename}=libraryParts(naming,extension,'library',category);
   return [...folders,filename].join('/');
 }
 export function normalizeLibraryOptions(opts){
-  const mode=['ask','local','downloads','picked'].includes(opts?.mode)?opts.mode:'ask';
+  // New/reinstalled connectors do not have sf_library_v180 yet. Default
+  // to the v1.8.10 automatic Downloads/Jellyfin structure, not a save dialog.
+  // An explicitly saved "ask"/"picked"/"local" preference is never overridden.
+  const explicit=opts!==null&&typeof opts==='object'&&Object.hasOwn(opts,'mode');
+  const mode=['ask','local','downloads','picked'].includes(opts?.mode)?opts.mode:(explicit?'ask':'downloads');
   const placement=['library','category','series','season'].includes(opts?.placement)?opts.placement:'library';
   const handleKey=typeof opts?.handleKey==='string' && /^job-[a-f0-9-]{36}$/i.test(opts.handleKey) ? opts.handleKey : '';
   const category=['Movies','Tv Shows','Animes','Anime Movies','Cartoon','Animation'].includes(opts?.category)?opts.category:'';
