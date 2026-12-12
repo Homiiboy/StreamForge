@@ -7,9 +7,13 @@ import {mediaResponseInfo,displayedVideoCount} from './media-groups.js';
 import { shouldRetryStatus, describeFetchFailure, failureInfo, formatDiagnostic, backoffMs } from "./network.js";
 import { profileFromObservedHeaders, cookieHeaderFromCookies, buildRequestHeaderRule, summarizeRequestProfile } from "./request-profile.js";
 import { buildMediaBasename, suggestNaming, validateNaming } from "./naming.js";
+import {JELLYFIN_CATEGORY_PREF_KEY,withCategoryPreference} from './jellyfin-category-preferences.js';
 import { describeDownloadError, exportStorageKey, isRetainedExportRecord, canonicalMediaMime, normalizeMediaFilename } from "./export.js";
 import { QUICK_PROBE_ATTEMPTS, ROBUST_PROBE_ATTEMPTS, PROBE_RETRY_COOLDOWN_MS, probeTimeoutMs, hlsPlaylistType, buildProbeSummary } from "./probe-utils.js";
 
+// Serialize preference writes across rapid dropdown changes so the latest
+// user choice wins even if Chrome resolves storage operations out of order.
+let jellyfinCategoryWrite=Promise.resolve();
 const MAX_PER_TAB = 80;
 const stateKey = tabId => `sf_tab_${tabId}`;
 const previewKey = tabId => `sf_preview_${tabId}`;
@@ -585,6 +589,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "sf_candidate" && sender.tab?.id >= 0) { addCandidate(sender.tab.id, { ...message.candidate, pageUrl: sender.tab.url || message.candidate?.pageUrl || "", frameUrl: message.candidate?.frameUrl || sender.url || "", source: "dom" }).then(() => sendResponse({ ok: true })); return true; }
   if (message?.type === "sf_preview" && sender.tab?.id >= 0) { rememberPreview(sender.tab.id, { ...message.preview, frameUrl: message.preview?.frameUrl || sender.url || "" }).then(() => sendResponse({ ok: true })); return true; }
   if (message?.type === "sf_page_meta" && sender.tab?.id >= 0) { rememberPageMeta(sender.tab.id, { ...message.meta, frameUrl: message.meta?.frameUrl || sender.url || "", isTop: sender.frameId === 0 || Boolean(message.meta?.isTop) }).then(() => sendResponse({ ok: true })); return true; }
+  if(message?.type==='sf_set_jellyfin_category'&&message.naming&&message.category){
+    const task=jellyfinCategoryWrite.catch(()=>{}).then(async()=>{
+      const data=await chrome.storage.local.get(JELLYFIN_CATEGORY_PREF_KEY);
+      const next=withCategoryPreference(data?.[JELLYFIN_CATEGORY_PREF_KEY],message.naming,message.category);
+      await chrome.storage.local.set({[JELLYFIN_CATEGORY_PREF_KEY]:next});
+    });
+    jellyfinCategoryWrite=task.catch(()=>{});
+    task.then(()=>sendResponse({ok:true}),error=>sendResponse({ok:false,error:String(error?.message||error)}));
+    return true;
+  }
   if (message?.type === "sf_set_naming" && Number.isInteger(message.tabId) && message.id) { (async()=>{ const items=await readTab(message.tabId); const hit=items.find(x=>x.id===message.id); if(!hit){sendResponse({ok:false,error:"Treffer nicht gefunden"});return;} hit.naming=message.naming||null; hit.namingAuto=false; await writeTab(message.tabId,items,{updateBadge:false}); sendResponse({ok:true}); })().catch(e=>sendResponse({ok:false,error:String(e?.message||e)})); return true; }
   if (message?.type === "sf_get" && Number.isInteger(message.tabId)) { readTab(message.tabId).then(items => sendResponse({ ok: true, items })); return true; }
   if (message?.type === "sf_clear" && Number.isInteger(message.tabId)) { (async()=>{const items=await readTab(message.tabId);for(const item of items){const jobId=item.download?.exportJobId;if(jobId)await discardRetainedExport(jobId).catch(()=>{});}await writeTab(message.tabId, []);sendResponse({ok:true});})().catch(e=>sendResponse({ok:false,error:String(e?.message||e)})); return true; }
