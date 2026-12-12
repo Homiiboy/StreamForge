@@ -58,7 +58,7 @@ assert.equal(groups[0].candidates.length,12);
 // Once a valid 720p HLS master is known, any new tiny media requests
 // must no longer inflate the extension's top-right badge.
 const page='https://ani.example/black-clover/staffel-1/episode-2';
-store.set(tabKey,[...data.items,{
+store.set('sf_tab_7',[...data.items,{
  id:'720-master',url:'https://usercontent-cdn.example/master.m3u8',
  kind:'hls',host:'usercontent-cdn.example',pageUrl:page,
  title:'Black Clover S01E02',probe:{
