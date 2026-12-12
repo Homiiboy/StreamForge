@@ -53,6 +53,14 @@ export function mediaChoiceLabel(item={},index=0){
   return [String(index+1)+'.',quality||status,size,name].filter(Boolean).join(' · ');
 }
 
+function mediaRole(item){
+ const mime=String(item.contentType||'').toLowerCase();
+ if(mime.startsWith('audio/'))return 'audio';
+ try{
+  if(/\\.(?:m4a|aac|mp3|wav|opus|ogg)(?:$|\\?)/i.test(new URL(item.url).pathname))return 'audio';
+ }catch{}
+ return 'video';
+}
 export function groupMediaCandidates(items=[], selection=new Map()) {
   const groups=[];
   const byKey=new Map();
@@ -62,7 +70,7 @@ export function groupMediaCandidates(items=[], selection=new Map()) {
     // "the same file". Alternatives are preserved for explicit selection.
     const host=String(item.host||'').toLowerCase();
     const page=String(item.pageUrl||'').split('#')[0];
-    const key=item.kind==='media'&&host&&page?JSON.stringify([page,host]):'solo:'+item.id;
+    const key=item.kind==='media'&&host&&page?JSON.stringify([page,host,mediaRole(item)]):'solo:'+item.id;
     if(!byKey.has(key)){
       const group={key,candidates:[],selected:item,grouped:false};
       byKey.set(key,group);groups.push(group);
