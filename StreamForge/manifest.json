@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "StreamForge Connector",
   "short_name": "StreamForge",
-  "version": "1.8.11",
-  "description": "StreamForge Connector mit bewährtem HLS-Download, lokalem Downloads-Modus und sechs auswählbaren Jellyfin-Medienkategorien.",
+  "version": "1.8.12",
+  "description": "StreamForge Connector mit gebündelten Player-Medienanfragen, HTTP-Teilbereich-Erkennung und sechs Jellyfin-Medienkategorien.",
   "permissions": [
     "activeTab",
     "storage",

@@ -1,5 +1,15 @@
 # StreamForge Browser Connector – Changelog
 
+## v1.8.12 – Aktualisierte Video-Player: Medienanfragen gruppieren
+
+- Mehrere direkte Medienanfragen desselben Players/CDN-Hosts innerhalb einer Episodenseite erscheinen **als eine Karte mit Auswahlmenü** statt als 12 einzelne Karten. **Alle Ursprungs-URLs bleiben erhalten und auswählbar**; andere Hoster, andere Episodenseiten, separate Audio- und HLS-/DASH-Treffer bleiben getrennt.
+- Bei HTTP 206 / `Content-Range` wird angezeigt, dass es sich nur um eine **Teilantwort** handeln kann. Die Übertragungsgröße (z. B. 353 KB) wird nicht als vollständige Videogröße ausgegeben.
+- Bei gleicher Quelle wird eine vollständige HTTP-200-Antwort gegenüber kleinen HTTP-Teilantworten bevorzugt. Die Auswahl ist nur eine heuristische Sortierung; der Nutzer kann andere Anfragen wählen.
+- **720p / Videoauflösung** nur anzeigen, wenn vom HTML5-Videoelement bzw. Manifest tatsächlich gemessen. Keine erfundene Qualität aufgrund der übertragenden KB.
+- Die HLS-/DASH-Download- und Muxing-Engine sowie die sechs Jellyfin-Kategorien bleiben unverändert.
+- Regressionstests für die 12-Anfragen-Situation, Teilbereiche, Qualitätskennzeichnung, Auswahl/Alternativen und bewährte Segment-/Muxing-Funktionen; Live-Abnahme auf Black-Clover/AniWorld-Player weiterhin erforderlich.
+
+
 ## v1.8.11 – Jellyfin-Kategorien
 
 - Sechs vorhandene Jellyfin-Verzeichnisse: Movies, Tv Shows, Animes, Anime Movies, Cartoon, Animation.

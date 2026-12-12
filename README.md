@@ -1,5 +1,8 @@
 # StreamForge
 
+> **StreamForge Browser Connector (aktuell v1.8.12):** Neue Player-Medienanfragen werden in einer Karte gebündelt und bleiben auswählbar; HTTP-Teilantworten werden gekennzeichnet und bekannte 720p-Auflösungen nicht mit Dateigrößen verwechselt. [Connector-Version v1.8.12](https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.12) · [Changelog](./StreamForge/CHANGELOG.md). ForgeCore ist ein eigenständiges Projekt mit eingefrorenem Browser-Connector-Snapshot; historische Angaben weiter unten beziehen sich auf frühere Versionen.
+
+
 **StreamForge Browser Extension – Version 1.8.1**
 
 StreamForge ist eine Chrome-/Edge-Erweiterung (Manifest V3) zum Erkennen und lokalen Herunterladen unterstützter, nicht DRM-geschützter Medienstreams, sofern du über die entsprechenden Rechte verfügst.
