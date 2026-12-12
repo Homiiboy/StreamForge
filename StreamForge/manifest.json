@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "StreamForge Connector",
   "short_name": "StreamForge",
-  "version": "1.8.13",
-  "description": "StreamForge Connector: bevorzugt bestätigten HLS-Hauptstream und zählt sichtbare Videos statt Netzwerkrequests.",
+  "version": "1.8.14",
+  "description": "StreamForge Connector: HLS-Hauptstream und automatische Jellyfin-Ordner unter Downloads ohne wiederholten Speicherdialog.",
   "permissions": [
     "activeTab",
     "storage",
