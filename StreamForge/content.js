@@ -1,5 +1,5 @@
 (() => {
-  const sent = new Set();
+  const sent = new Map();
   let lastPreview = "";
   let lastMetaSignature = "";
 
@@ -154,14 +154,18 @@
     }).catch(() => {});
   }
 
-  function emit(raw, elementKind = "media") {
+  function emit(raw, elementKind = "media", videoElement = null) {
     if (typeof raw !== "string") return;
-    const url = absolute(raw); if (!url || sent.has(url)) return;
-    sent.add(url);
+    const url = absolute(raw);
+    if(!url)return;
+    const height=videoElement instanceof HTMLVideoElement?Number(videoElement.videoHeight||0):0;
+    const oldHeight=sent.get(url);
+    if(oldHeight!==undefined&&height<=oldHeight)return;
+    sent.set(url,height);
     chrome.runtime.sendMessage({
       type: "sf_candidate",
       candidate: {
-        url, resourceType: elementKind,
+        url, resourceType: elementKind, observedHeight:height,
         pageUrl: top === self ? location.href : "",
         frameUrl: location.href,
         title: document.title || "",
@@ -173,7 +177,7 @@
 
   function scan(root = document) {
     for (const el of root.querySelectorAll?.("video, audio") || []) {
-      emit(el.currentSrc || el.src, "media");
+      emit(el.currentSrc || el.src, "media", el);
       for (const src of el.querySelectorAll("source[src]")) emit(src.src, "media");
     }
     for (const src of root.querySelectorAll?.("source[src]") || []) emit(src.src, "media");
@@ -188,11 +192,11 @@
     for (const mutation of mutations) {
       if (mutation.type === "attributes") {
         const el = mutation.target;
-        if (el instanceof HTMLMediaElement || el instanceof HTMLSourceElement) emit(el.currentSrc || el.src, "media");
+        if (el instanceof HTMLMediaElement || el instanceof HTMLSourceElement) emit(el.currentSrc || el.src, "media", el);
       }
       for (const node of mutation.addedNodes) {
         if (!(node instanceof Element)) continue;
-        if (node.matches("video, audio, source")) emit(node.currentSrc || node.src, "media");
+        if (node.matches("video, audio, source")) emit(node.currentSrc || node.src, "media", node);
         scan(node);
       }
     }
@@ -200,8 +204,12 @@
     sendPageMeta();
   });
   observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "poster", "content"] });
+  document.addEventListener('loadedmetadata', e => {
+    const video=e.target;
+    if(video instanceof HTMLVideoElement)emit(video.currentSrc||video.src,'media',video);
+  },true);
   document.addEventListener("play", e => {
     const el = e.target;
-    if (el instanceof HTMLMediaElement) { emit(el.currentSrc || el.src, "media"); sendPreview(); sendPageMeta(); }
+    if (el instanceof HTMLMediaElement) { emit(el.currentSrc || el.src, "media", el); sendPreview(); sendPageMeta(); }
   }, true);
 })();
