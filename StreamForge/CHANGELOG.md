@@ -1,5 +1,17 @@
 # StreamForge Browser Connector – Changelog
 
+## v1.8.15 – Jellyfin-Kategorie je Serie dauerhaft merken
+
+- Die manuelle Auswahl `Jellyfin` (z. B. `Animes`, `Animation`, `Cartoon`, `Tv Shows`, `Anime Movies`, `Movies`) wird jetzt **im persistenten Browser-Erweiterungsspeicher** gesichert, statt nur in einer flüchtigen Popup-`Map`.
+- Kategorie ist **pro Serientitel** gespeichert: Die Wahl `Black Clover → Animes` gilt auch für S01E03, spätere Staffeln, einen anderen Stream/Player derselben Serie und nach einem erneuten Öffnen des Popups oder einem Browser-Neustart. Filmauswahl wird pro Titel und Jahr gespeichert.
+- Unterschiedliche Serien bleiben unabhängig; die Auswahl für Black Clover verändert nicht die Zuordnung von One Piece oder normalen Serien.
+- Der Hintergrundprozess speichert Kategorieänderungen in Reihenfolge, sodass bei schnellen Dropdown-Wechseln die **letzte Wahl** erhalten bleibt.
+- Vor dem ersten Rendern werden vorhandene Präferenzen geladen; automatische Vorschläge überschreiben keine manuell gespeicherte Kategorie mehr. Beim Starten eines Downloads wird eine ggf. nachträglich umbenannte Serie unter ihrem finalen Titel gesichert.
+- Download-Engine, HLS-720p-Haupttreffer, Badge 1 und automatische Jellyfin-Ordner aus v1.8.14 unverändert.
+- Tests: über Episoden/Staffeln hinweg persistente Kategorie, unabhängig gespeicherte Serien und Filme, schnelle Änderungen und tatsächliche Chrome-Background-Storage-Nachrichten.
+- Browser-Extensions mit **neuer ID** können Speicherpräferenzen aus einer früheren Installation nicht automatisch übernehmen. Für Updates denselben Erweiterungsordner weiterverwenden.
+
+
 ## v1.8.14 – Download-Ordnerstruktur aus 1.8.10 wieder automatisch
 
 - **Ursache:** Die Download-Pipeline und `saveAs:false` aus v1.8.10 waren noch vorhanden; bei einer neuen Extension-ID/fehlender `sf_library_v180`-Einstellung wählte die Oberfläche jedoch `ask` als Default, wodurch Chrome beim finalen HLS-Export nach dem Speicherort fragte.
