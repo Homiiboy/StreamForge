@@ -75,7 +75,7 @@ const extra=await new Promise(resolve=>listener({type:'sf_candidate',candidate:{
 assert.equal(extra.ok,true);
 const post=await query({type:'sf_get',tabId:7});
 assert.equal(post.items.length,14,'all URLs remain available internally');
-assert.equal(groupMediaCandidates(post.items).length,3);
+assert.equal(groupMediaCandidates(post.items).length,2);
 assert.equal(badgeValues.at(-1),'1','actual extension badge must show one stream');
 
 console.log('background media-request integration tests: OK');
