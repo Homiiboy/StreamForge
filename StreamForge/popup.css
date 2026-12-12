@@ -99,3 +99,10 @@ button.primary:hover{background:#458aff}
 .centerEntry{background:#142139;border-color:#304663}
 .entryState{color:#9cc9ff;text-transform:none}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #72b8ff;outline-offset:2px}
+
+/* v1.8.12: collapse burst/range video player requests without hiding choices */
+.mediaRequestGroup{margin:8px 0;padding:9px 10px;background:#102944;border:1px solid #345b83;border-radius:9px}
+.mediaRequestGroup label{display:flex;flex-direction:column;gap:7px;color:#c5e0ff;font-size:11px;font-weight:650}
+.mediaRequestGroup select{width:100%;min-width:0;font-size:11px;padding:8px 9px}
+.mediaRequestHint{margin:6px 0 0;color:#a6c3df;font-size:10px;line-height:1.45}
+.mediaRequestWarning{margin:7px 0;padding:7px 9px;border-left:3px solid #efb357;background:#2c241a;color:#ffdfaf;font-size:11px;line-height:1.4}
