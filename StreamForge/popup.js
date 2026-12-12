@@ -13,7 +13,7 @@ const libraryMode=document.querySelector('#libraryMode');
 const libraryPlacement=document.querySelector('#libraryPlacement');
 const libraryPick=document.querySelector('#libraryPick');
 const libraryTarget=document.querySelector('#libraryTarget');
-let librarySelection={mode:'ask',placement:'library'};
+let librarySelection=normalizeLibraryOptions();
 async function updateLibrarySettings(){
   const data=await chrome.storage.local.get(LIBRARY_PREF_KEY);
   librarySelection=normalizeLibraryOptions(data?.[LIBRARY_PREF_KEY]);
@@ -51,7 +51,9 @@ document.querySelector('#libraryForget').addEventListener('click',async()=>{
     libraryTarget.textContent='Kein Ordner ausgewählt';
   }catch(error){alert('Ordnerauswahl konnte nicht entfernt werden: '+String(error?.message||error));}
 });
-updateLibrarySettings().catch(()=>{});
+const librarySettingsReady=updateLibrarySettings().catch(error=>{
+  console.warn('Speichereinstellungen konnten nicht geladen werden:',error);
+});
 let tabId = null, items = [];
 let currentView='media';
 const advancedSettings=document.querySelector('#advancedSettings');
@@ -461,6 +463,9 @@ function render(){
         else {b.textContent='Speichern …';setTimeout(load,250);}
         return;
       }
+      // Chrome popup initialization is async. Read the stored mode before
+      // sending a job so a fast click cannot accidentally inherit "ask".
+      await librarySettingsReady;
       const naming=readNaming(); const namingCheck=validateNaming(naming); if(!namingCheck.ok){alert(`Dateiname unvollständig:\n${namingCheck.error}`);return;} persistNaming(item.id,namingCheck.value);
       b.disabled=true;b.textContent=item.kind==='media'?'Speichern …':item.kind==='hls'?'HLS startet …':item.kind==='dash'?'DASH startet …':'Prüfe …';
       if(librarySelection.mode==='picked' && !(await libraryStore.get().catch(()=>null))){
