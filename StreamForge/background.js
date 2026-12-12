@@ -103,11 +103,11 @@ async function startFinalExport(meta, { blobUrl = '', retry = false } = {}) {
       bytes: meta.bytes, outputBytes: meta.bytes, exportBytes: meta.bytes, exportRetryAvailable: false, exportJobId: meta.jobId,
       exportFilename: meta.filename, message: `${retry ? 'Speichern wird erneut versucht' : 'Speicherort auswählen'} · ${humanBytes(meta.bytes)}`
     });
-    const folderName=!retry && meta.library?.mode==='downloads' && meta.naming
-      ? downloadsRelativePath(meta.naming,extensionForMediaMime(preparedMime))
+    const folderName=meta.library?.mode==='downloads' && meta.naming
+      ? downloadsRelativePath(meta.naming,extensionForMediaMime(preparedMime),meta.library.category||'')
       : meta.filename;
     const id = await chrome.downloads.download({
-      url: prepared.blobUrl, filename:folderName, saveAs:retry || !['downloads','local'].includes(meta.library?.mode),
+      url: prepared.blobUrl, filename:folderName, saveAs:!['downloads','local'].includes(meta.library?.mode),
       conflictAction:'uniquify'
     });
     if (!Number.isInteger(id) || id < 0) throw Object.assign(new Error('Chrome hat keine gültige Download-ID zurückgegeben.'), { code: 'EXPORT_DOWNLOAD_ID_MISSING' });
@@ -764,7 +764,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         let targetFilename=filename,autoFolders=false;
         if(library.mode==='downloads' && ext){
-          try{targetFilename=downloadsRelativePath(namingCheck.value,ext);autoFolders=true;}catch{}
+          try{targetFilename=downloadsRelativePath(namingCheck.value,ext,library.category||'');autoFolders=true;}
+          catch(error){throw Error('Automatisches Downloadziel ungültig: '+String(error?.message||error));}
         }
         const id = await chrome.downloads.download({
           url:c.url,filename:targetFilename,saveAs:!(autoFolders||library.mode==='local'),conflictAction:'uniquify'
