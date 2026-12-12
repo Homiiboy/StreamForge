@@ -1,5 +1,14 @@
 # StreamForge Browser Connector 1.8.1
 
+## Aktueller StreamForge Connector: v1.8.12
+
+**Neuerungen für aktualisierte Video-Player:** Werden zu einem Video viele direkte Requests gemeldet, fasst der Connector diese in einer Medienkarte mit `Medienanfragen dieses Players – Stream auswählen` zusammen. Ein vollständiger HTTP-200-Download wird bevorzugt; alle erkannten URLs bleiben wählbar. Teilantworten (`HTTP 206`) werden gekennzeichnet. Die eingehenden KB sind keine Qualitätsangabe. Bei verifizierter Auflösung kann `720p` etc. erscheinen; ohne tatsächliche Messung wird keine Qualität behauptet. HLS-/DASH-Playlists, ihre Tonspuren und andere Hoster bleiben unabhängig.
+
+**Manueller Test nach Installation:** Auf einer Quelle mit zulässig herunterladbaren Medien das Video starten, dann StreamForge öffnen. Bei 12 direkten Requests sollte eine Karte mit Dropdown erscheinen. Die beste Kandidatenauswahl ist heuristisch; bei weiterhin unvollständigen Videos eine andere Anfrage im Dropdown ausprobieren und den Erfolg prüfen. Browser-Konsole und genaue Stream-URLs enthalten ggf. Tokens: keine ungeschwärzten privaten URL-Parameter veröffentlichen.
+
+**Installation:** Das ZIP von <https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.12> herunterladen, entpacken und über `chrome://extensions` → Entwicklermodus → `Entpackte Erweiterung laden` den Ordner mit `manifest.json` auswählen. Eine alte Entwicklungskopie kann über „Aktualisieren“ neu geladen werden. Die von ForgeCore verwendete eingefrorene Erweiterung ist unabhängig versioniert und wird durch dieses Connector-Update nicht automatisch ersetzt.
+
+
 ## Neu in 1.8.1: Vorhandene Staffeln finden
 
 Mit dem gewählten Zielmodus „Ausgewählten Medienordner verwenden“ und dem Medientyp „Serie“ ist im Benennungsbereich die Schaltfläche **„Vorhandene Staffeln suchen“** verfügbar. StreamForge liest vorhandene `Season NN`-, `Staffel N`- oder `Specials`-Ordner aus der freigegebenen Serienstruktur und zeigt sie in einer Liste. Ein Klick übernimmt die richtige Staffelnummer und den ursprünglichen Namen. Alternativ kann die Staffelnummer weiterhin manuell eingetragen werden.
