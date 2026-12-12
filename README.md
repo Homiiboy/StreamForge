@@ -1,5 +1,8 @@
 # StreamForge
 
+> **StreamForge Connector v1.8.14:** Automatische Jellyfin-Unterordner im Browser-Downloadverzeichnis sind wieder der Standard, wenn keine gespeicherte Ordnerwahl existiert; HLS/DASH und direkte Dateien berücksichtigen die gewählte Kategorie. Vorhandene explizite Einstellungen werden respektiert. [Release v1.8.14](https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.14) · [Changelog](./StreamForge/CHANGELOG.md).
+
+
 > **StreamForge Browser Connector v1.8.13:** Wenn auf einer Videoseite ein bestätigter HLS-Hauptstream mit Auflösung (z. B. 720p) vorliegt, wird nur dessen Karte standardmäßig angezeigt. Der Icon-/Popup-Zähler zählt sichtbare Videos statt Netzwerkrequests. Andere URLs bleiben über die Filter zugänglich. [Release v1.8.13](https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.13) · [Changelog](./StreamForge/CHANGELOG.md). ForgeCore ist getrennt versioniert.
 
 

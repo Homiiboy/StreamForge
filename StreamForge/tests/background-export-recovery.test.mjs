@@ -128,3 +128,42 @@ assert.equal(internalMessages.filter(m => m.type === 'sf_export_release' && m.jo
 await downloadChangedListener({id:ready2.downloadId,state:{current:'complete'}});
 assert.equal(local.has('sf_export_j2'),false);
 chrome.storage.session.set = originalSessionSet;
+
+
+// v1.8.14 end-to-end export: the completed and verified HLS file from
+// offscreen must go directly into selected Jellyfin category in Downloads.
+// Neither initial export nor a failed export retry opens a Save As dialog.
+const downloadCalls=[];
+const existingDownload=chrome.downloads.download;
+chrome.downloads.download=async request=>{
+  downloadCalls.push(structuredClone(request));
+  return existingDownload(request);
+};
+session.set(tabKey,[...session.get(tabKey),{id:'c3',title:'Black Clover',download:{}}]);
+const completedHls=await invoke({
+  type:'sf_blob_ready',target:'background',jobId:'hls-j3',tabId:7,candidateId:'c3',
+  blobUrl:'blob:test/black-clover',tempName:'streamforge-hls-j3.ts',
+  tempNames:['streamforge-hls-j3.ts'],filename:'Black Clover S01E02.ts',mime:'video/mp2t',bytes:80000000,
+  naming:{type:'series',title:'Black Clover',season:1,episode:2},
+  library:{mode:'downloads',placement:'library',category:'Animes'}
+});
+assert.equal(completedHls.ok,true);
+const firstAuto=downloadCalls.at(-1);
+assert.equal(firstAuto.filename,'Animes/Black Clover/Season 01/Black Clover S01E02.ts');
+assert.equal(firstAuto.saveAs,false,'automatic Jellyfin downloads must not prompt');
+assert.equal(firstAuto.conflictAction,'uniquify','never silently overwrite another episode');
+
+// A final-export retry must preserve the same automatically selected folder.
+await downloadChangedListener({
+ id:completedHls.downloadId,
+ state:{current:'interrupted'},
+ error:{current:'FILE_NO_SPACE'}
+});
+const retryAuto=await invoke({type:'sf_retry_export',jobId:'hls-j3',tabId:7,candidateId:'c3'});
+assert.equal(retryAuto.ok,true);
+const retryCall=downloadCalls.at(-1);
+assert.equal(retryCall.filename,firstAuto.filename);
+assert.equal(retryCall.saveAs,false,'retry after interrupted export must not unexpectedly prompt');
+await downloadChangedListener({id:retryAuto.downloadId,state:{current:'complete'}});
+chrome.downloads.download=existingDownload;
+console.log('automatic HLS Jellyfin category export and retry tests: OK');

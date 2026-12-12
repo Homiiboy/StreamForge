@@ -1,5 +1,17 @@
 # StreamForge Browser Connector – Changelog
 
+## v1.8.14 – Download-Ordnerstruktur aus 1.8.10 wieder automatisch
+
+- **Ursache:** Die Download-Pipeline und `saveAs:false` aus v1.8.10 waren noch vorhanden; bei einer neuen Extension-ID/fehlender `sf_library_v180`-Einstellung wählte die Oberfläche jedoch `ask` als Default, wodurch Chrome beim finalen HLS-Export nach dem Speicherort fragte.
+- Neue Installationen oder neu geladene Erweiterungen **ohne gespeicherte Präferenz** verwenden standardmäßig `downloads` und die bekannte `Movies/...` bzw. `Shows/...`-Struktur im Browser-Downloadverzeichnis.
+- Bewusst gewählte Einstellungen `ask`, `local` und `picked` bleiben unverändert; **kein Überschreiben des persönlichen Speicherziels**.
+- Die in v1.8.11 hinzugekommenen Jellyfin-Kategorien (`Movies`, `Tv Shows`, `Animes`, `Anime Movies`, `Cartoon`, `Animation`) werden jetzt auch beim **automatischen Chrome-Download** für direkte Medien und fertige HLS-/DASH-/Mux-Dateien als Unterordner übernommen.
+- Auch ein erneuter Export einer im Browser bereits fertiggeladenen Datei verwendet die ursprünglich automatisch gewählte Ordnerstruktur und `saveAs:false` statt unerwartet einen neuen Speicherdialog zu öffnen. `conflictAction:'uniquify'` schützt bestehende Dateien.
+- Popup wartet beim ersten Downloadklick auf das Laden der gespeicherten Ordnerpräferenz; ein frühes Klicken löst keinen irrtümlichen `ask`-Modus aus.
+- V1.8.13 HLS-720p-Haupttreffer/Badge-1 und Download-/Mux-Engine bleiben erhalten.
+- **Wichtig:** Browser-`Downloads` bedeutet das im Browser konfigurierte Downloadverzeichnis, nicht automatisch die externe ZimaOS-Festplatte. Für direkte Speicherung auf ZimaOS den ausgewählten Medienordner einmal freigeben; fehlende Berechtigung kann weiterhin den sicheren Speicherdialog als Fallback öffnen.
+
+
 ## v1.8.13 – Nur den bestätigten HLS-Hauptstream anzeigen
 
 - Wenn eine Episodenseite einen analysierten, unverschlüsselten HLS-Master mit nachgewiesenen Qualitätsvarianten hat (z. B. Black Clover mit 720p, 1,1 Mbps, 24 fps), zeigt StreamForge in der **Standardansicht nur den besten HLS-Master**.
