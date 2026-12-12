@@ -1,5 +1,8 @@
 # StreamForge
 
+> **StreamForge Connector v1.8.15:** Manuell gewählte Jellyfin-Zielordner werden jetzt pro Serientitel (bzw. Film und Jahr) im Erweiterungsspeicher dauerhaft gesichert. Eine einmalige Auswahl `Black Clover → Animes` bleibt für weitere Folgen und nach erneutem Popup-Öffnen erhalten. [Release v1.8.15](https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.15) · [Changelog](./StreamForge/CHANGELOG.md). ForgeCore bleibt unabhängig.
+
+
 > **StreamForge Connector v1.8.14:** Automatische Jellyfin-Unterordner im Browser-Downloadverzeichnis sind wieder der Standard, wenn keine gespeicherte Ordnerwahl existiert; HLS/DASH und direkte Dateien berücksichtigen die gewählte Kategorie. Vorhandene explizite Einstellungen werden respektiert. [Release v1.8.14](https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.14) · [Changelog](./StreamForge/CHANGELOG.md).
 
 

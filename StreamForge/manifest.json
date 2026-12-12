@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "StreamForge Connector",
   "short_name": "StreamForge",
-  "version": "1.8.14",
-  "description": "StreamForge Connector: HLS-Hauptstream und automatische Jellyfin-Ordner unter Downloads ohne wiederholten Speicherdialog.",
+  "version": "1.8.15",
+  "description": "StreamForge Connector: dauerhafte Jellyfin-Zielordner je Film/Serie und automatische HLS-Downloads.",
   "permissions": [
     "activeTab",
     "storage",

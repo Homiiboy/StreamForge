@@ -1,4 +1,5 @@
 import {normalizeJellyfinCategory,suggestJellyfinCategory} from './jellyfin-categories.js';
+import {JELLYFIN_CATEGORY_PREF_KEY,savedCategory,withCategoryPreference} from './jellyfin-category-preferences.js';
 import {verifyLibraryWrite} from './library-access-check.js';
 import {discoverSeasons} from './season-discovery.js';
 import {directoryHandleStore} from './directory-handle-store.js';
@@ -77,6 +78,24 @@ const qualitySelections = new Map();
 const selectedMediaRequests = new Map();
 const namingSelections = new Map();
 const categorySelections = new Map();
+// Per-title category preferences outlive both this popup and the page/tab.
+let categoryPreferences=Object.create(null);
+const categoryPreferencesReady=chrome.storage.local.get(JELLYFIN_CATEGORY_PREF_KEY).then(result=>{
+  const stored=result?.[JELLYFIN_CATEGORY_PREF_KEY];
+  if(stored&&typeof stored==='object'&&!Array.isArray(stored))categoryPreferences=stored;
+}).catch(error=>console.warn('Jellyfin-Kategorien konnten nicht geladen werden:',error));
+let categorySaveQueue=Promise.resolve();
+function rememberCategory(naming,category){
+  categoryPreferences=withCategoryPreference(categoryPreferences,naming,category);
+  // A background worker completes the write even after the popup is closed.
+  const snapshot={...naming},chosen=category;
+  const job=categorySaveQueue.catch(()=>{}).then(async()=>{
+    const result=await chrome.runtime.sendMessage({type:'sf_set_jellyfin_category',naming:snapshot,category:chosen});
+    if(!result?.ok)throw Error(result?.error||'Kategorie konnte nicht gespeichert werden.');
+  });
+  categorySaveQueue=job;
+  return job;
+}
 const seasonFolderSelections = new Map();
 const seasonSearchResults = new Map();
 const subtitleSelections = new Map();
@@ -124,7 +143,7 @@ function flushDeferredRender(){
     if(renderGate.endEdit()) render();
   },0);
 }
-async function load({forceProbe=false}={}){ const tab=await getCurrentTab(); tabId=tab?.id??null; if(!Number.isInteger(tabId))return; const result=await chrome.runtime.sendMessage({type:'sf_get',tabId}); items=result?.items||[]; requestRender(); renderDownloadCenter(); refreshQueueSummary().catch(()=>{}); if(currentView==='media')enrichVisible({force:forceProbe}); }
+async function load({forceProbe=false}={}){ await categoryPreferencesReady; const tab=await getCurrentTab(); tabId=tab?.id??null; if(!Number.isInteger(tabId))return; const result=await chrome.runtime.sendMessage({type:'sf_get',tabId}); items=result?.items||[]; requestRender(); renderDownloadCenter(); refreshQueueSummary().catch(()=>{}); if(currentView==='media')enrichVisible({force:forceProbe}); }
 async function refreshQueueSummary(){
   // The legacy 1.6.5 downloader has no persistent queue. Ignore stale
   // sf_queue_v170 data left by 1.7/1.8 installations.
@@ -334,9 +353,10 @@ function render(){
     namingSelections.set(item.id,initialNaming);
     mediaType.value=initialNaming.type==='series'?'series':'movie'; nameTitle.value=initialNaming.title||''; nameYear.value=initialNaming.year||''; nameSeason.value=initialNaming.season??''; nameEpisode.value=initialNaming.episode??'';
     const categoryRow=node.querySelector('.jellyfinCategoryRow'),categorySelect=node.querySelector('.jellyfinCategory');
-    categorySelect.value=categorySelections.get(item.id)||suggestJellyfinCategory(initialNaming,item.mediaMeta||{});
+    categorySelect.value=categorySelections.get(item.id)||savedCategory(categoryPreferences,initialNaming)||suggestJellyfinCategory(initialNaming,item.mediaMeta||{});
     categorySelect.addEventListener('change',()=>{
       categorySelections.set(item.id,categorySelect.value);
+      rememberCategory(readNaming(),categorySelect.value).catch(error=>alert('Jellyfin-Zielordner konnte nicht dauerhaft gespeichert werden: '+String(error?.message||error)));
       selectedSeasonFolder='';
       seasonFolderSelections.delete(item.id);
       seasonSearchResults.delete(item.id);
@@ -412,10 +432,13 @@ function render(){
       foundSeasons.textContent='';
       seasonSearchResults.delete(item.id);
     });
-    mediaType.addEventListener('change',()=>{selectedSeasonFolder='';seasonFolderSelections.delete(item.id);});
+    mediaType.addEventListener('change',()=>{
+      categorySelections.delete(item.id);
+      selectedSeasonFolder='';seasonFolderSelections.delete(item.id);
+    });
     const refreshNaming=({save=true}={})=>{
       const naming=readNaming(); const isSeries=naming.type==='series'; movieNaming.hidden=isSeries; seriesNaming.hidden=!isSeries;
-      if(!categorySelections.has(item.id))categorySelect.value=suggestJellyfinCategory(naming,item.mediaMeta||{});
+      if(!categorySelections.has(item.id))categorySelect.value=savedCategory(categoryPreferences,naming)||suggestJellyfinCategory(naming,item.mediaMeta||{});
       categorySelect.value=normalizeJellyfinCategory(categorySelect.value,naming); updateSeasonVisibility();
       const checked=validateNaming(naming); filenamePreview.dataset.valid=checked.ok?'true':'false'; filenamePreview.textContent=checked.ok?`Dateiname: ${buildMediaBasename(checked.value)}`:`Dateiname: ${filenamePreviewText(naming)}`;
       if(save)persistNaming(item.id,naming); else namingSelections.set(item.id,naming);
@@ -467,6 +490,12 @@ function render(){
       // sending a job so a fast click cannot accidentally inherit "ask".
       await librarySettingsReady;
       const naming=readNaming(); const namingCheck=validateNaming(naming); if(!namingCheck.ok){alert(`Dateiname unvollständig:\n${namingCheck.error}`);return;} persistNaming(item.id,namingCheck.value);
+      // A user may rename the title after selecting a category. Associate
+      // the choice with the final title before starting the download.
+      if(categorySelections.has(item.id)){
+        try{await rememberCategory(namingCheck.value,categorySelect.value);}
+        catch(error){alert('Jellyfin-Zielordner konnte nicht gespeichert werden: '+String(error?.message||error));return;}
+      }
       b.disabled=true;b.textContent=item.kind==='media'?'Speichern …':item.kind==='hls'?'HLS startet …':item.kind==='dash'?'DASH startet …':'Prüfe …';
       if(librarySelection.mode==='picked' && !(await libraryStore.get().catch(()=>null))){
         alert('Bitte zuerst über „Medienordner auswählen“ ein Zielverzeichnis festlegen.');b.disabled=false;b.textContent=old;return;

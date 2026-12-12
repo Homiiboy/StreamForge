@@ -1,5 +1,14 @@
 # StreamForge Browser Connector 1.8.1
 
+## StreamForge v1.8.15 – Einmal Jellyfin-Zielordner auswählen, dauerhaft behalten
+
+Wenn du im Popup bei **Black Clover → Jellyfin → Animes** auswählst, merkt StreamForge diese Wahl jetzt dauerhaft. Sie bleibt nach Schließen des Popups, Seitenwechsel, Browser-Neustart sowie bei **allen weiteren Folgen und Staffeln derselben Serie** erhalten. Andere Serien verwenden ihre eigene Zuordnung; Filme werden nach Titel und Erscheinungsjahr unterschieden.
+
+Die Speicherung erfolgt lokal in `chrome.storage.local` unter `sf_jellyfin_category_titles_v1` (kein Cloud-Dienst, keine Video-URLs oder Tokens). Beim Ändern der Dropdown-Kategorie bestätigt der Hintergrundprozess die Speicherung. Vor dem Download werden die vorhandenen Einstellungen geladen und eventuell geänderte Titel berücksichtigt. Die Auswahl wird weiterhin beim direkten/HLS-/DASH-Export unter der gewählten Jellyfin-Kategorie verwendet.
+
+**Upgrade:** `v1.8.15`-ZIP von <https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.15> entpacken, **dieselbe bereits installierte Entwicklerversion** über denselben Ordner unter `chrome://extensions` → `Neu laden` aktualisieren. Nicht unnötig eine zweite Erweiterung mit neuer ID installieren; dann gibt es eine neue, leere lokale Datenablage. Einmalig nach dem Upgrade bei einer Serie die Kategorie wählen und bei einer anderen Folge kontrollieren.
+
+
 ## StreamForge v1.8.14 – Automatisch in die bekannte Jellyfin-Ordnerstruktur
 
 Beim ersten Download verwendet der Connector nun ohne vorhandene Einstellung **Automatisch in Downloads (Jellyfin-Ordnerstruktur)**, statt jedes Mal nach einem Speicherort zu fragen. Das entspricht dem bereits in v1.8.10 eingebauten Chrome-Automatikmodus. Die bestehende Struktur `Movies/Titel (Jahr)/Titel (Jahr).mp4` bzw. `Shows/Serienname/Season 01/Serienname S01E02.ts` bleibt möglich. Ist im Popup eine Kategorie wie `Animes` ausgewählt, wird der Download direkt unter `Animes/Serienname/Season 01/...` im Browser-Downloadverzeichnis abgelegt.
