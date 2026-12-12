@@ -36,5 +36,5 @@ const otherEpisode={...shared,id:'next-ep',pageUrl:'https://ani.example/black-cl
 const playlist={...shared,kind:'hls',id:'hls',url:'https://usercontent-cdn.example/master.m3u8'};
 assert.equal(groupMediaCandidates([...list,extra,otherEpisode,playlist]).length,4,
  'do not mix other hosts/episodes or HLS master with direct media');
-assert.equal(groupMediaCandidates([playlist,playlist]).length,2,'HLS variants keep their own existing grouping');
+assert.equal(groupMediaCandidates([playlist,{...playlist,id:'hls-variant',url:'https://usercontent-cdn.example/720.m3u8'}]).length,2,'HLS variants keep their own existing grouping');
 console.log('media player request grouping tests: OK');
