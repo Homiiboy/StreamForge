@@ -1,5 +1,16 @@
 # StreamForge Browser Connector 1.8.1
 
+## StreamForge v1.8.14 – Automatisch in die bekannte Jellyfin-Ordnerstruktur
+
+Beim ersten Download verwendet der Connector nun ohne vorhandene Einstellung **Automatisch in Downloads (Jellyfin-Ordnerstruktur)**, statt jedes Mal nach einem Speicherort zu fragen. Das entspricht dem bereits in v1.8.10 eingebauten Chrome-Automatikmodus. Die bestehende Struktur `Movies/Titel (Jahr)/Titel (Jahr).mp4` bzw. `Shows/Serienname/Season 01/Serienname S01E02.ts` bleibt möglich. Ist im Popup eine Kategorie wie `Animes` ausgewählt, wird der Download direkt unter `Animes/Serienname/Season 01/...` im Browser-Downloadverzeichnis abgelegt.
+
+Der geänderte Default gilt **nur, wenn noch keine Ordnerpräferenz gespeichert wurde**. Wer bereits bewusst „Speicherort jedes Mal auswählen“ gewählt hat, kann unter **Weitere Einstellungen → Speicherort** einmalig **Automatisch in Downloads (Jellyfin-Ordnerstruktur)** auswählen. Bestehende `local`- und `picked`-Einstellungen sowie freigegebene Ordnerhandles werden nicht überschrieben.
+
+Auch der fertige HLS-/DASH-Export nach dem Muxing und dessen Retry übernehmen nun denselben gewählten Kategorienpfad, ohne neue Speicherortabfrage. Bei explizit gewähltem externem Medienordner sind Browser-Berechtigungen erforderlich; eine nicht mehr zugreifbare Freigabe kann weiterhin einen Speicherdialog erfordern, um eine fertig gemuxte Datei nicht zu verlieren.
+
+**Installation:** Das ZIP von <https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.14> entpacken, bestehende Erweiterungsdateien ersetzen und die vorhandene StreamForge-Erweiterung über `chrome://extensions` → **Neu laden** aktualisieren. Chrome-Downloadverzeichnis bzw. NAS-Mount bleibt eine separate Browser-/Betriebssystemeinstellung. HLS-Hauptkarte (720p), Badge 1 und Download-Engine aus 1.8.13 bleiben aktiv.
+
+
 ## StreamForge v1.8.13 – Ein Hauptstream statt zehn Medienanfragen
 
 Für die Black-Clover-Beispielseite mit einem **bestätigten 720p-HLS-Master** wird ab jetzt standardmäßig **nur dessen HLS-Karte** gezeigt; der orange Erweiterungszähler und die Zahl oben im Popup zeigen **1 statt 10**. Kleine direkte Anfragen desselben Players verschwinden nur aus der Standarddarstellung; die URLs und Download-Metadaten bleiben erhalten.
