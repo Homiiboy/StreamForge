@@ -19,4 +19,13 @@ assert.equal(normalizeLibraryOptions({mode:'picked',seasonFolder:'../Season 02'}
 assert.deepEqual(libraryParts(series,'.mp4','library','Animes').folders,['Animes','Slugterra','Season 02']);
 assert.deepEqual(libraryParts(movie,'.ts','library','Anime Movies').folders,['Anime Movies','Interstellar (2014)']);
 assert.equal(normalizeLibraryOptions({category:'Cartoon'}).category,'Cartoon');
+assert.deepEqual(normalizeLibraryOptions(),{mode:'downloads',placement:'library'},'unconfigured extension must not display Save As');
+assert.deepEqual(normalizeLibraryOptions(null),{mode:'downloads',placement:'library'});
+assert.deepEqual(normalizeLibraryOptions({mode:'ask'}),{mode:'ask',placement:'library'},'explicit user preference must win');
+assert.deepEqual(normalizeLibraryOptions({mode:'picked'}),{mode:'picked',placement:'library'});
+assert.equal(downloadsRelativePath(series,'.mp4','Animes'),'Animes/Slugterra/Season 02/Slugterra S02E08.mp4');
+assert.equal(downloadsRelativePath(series,'.ts','Cartoon'),'Cartoon/Slugterra/Season 02/Slugterra S02E08.ts');
+assert.equal(downloadsRelativePath(movie,'.mp4','Anime Movies'),'Anime Movies/Interstellar (2014)/Interstellar (2014).mp4');
+assert.equal(downloadsRelativePath(series,'.mp4'),'Shows/Slugterra/Season 02/Slugterra S02E08.mp4','legacy 1.8.10 path remains available');
+assert.throws(()=>downloadsRelativePath(series,'.exe','Animes'),/Dateityp/);
 console.log('library folder path tests passed');
