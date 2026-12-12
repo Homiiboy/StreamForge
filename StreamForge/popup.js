@@ -5,7 +5,7 @@ import {directoryHandleStore} from './directory-handle-store.js';
 import {normalizeLibraryOptions,LIBRARY_PREF_KEY} from './library-folders.js';
 import {jellyfinRelativePath} from './jellyfin-path.js';
 import { buildMediaBasename, suggestNaming, validateNaming } from "./naming.js";
-import {groupMediaCandidates,candidateQuality,candidateSize,mediaChoiceLabel} from './media-groups.js';
+import {displayedMediaGroups,displayedVideoCount,candidateQuality,candidateSize,mediaChoiceLabel} from './media-groups.js';
 import { RenderGate, isNamingEditor } from "./ui-refresh.js";
 import { shouldProbeNow } from "./probe-utils.js";
 const libraryStore=directoryHandleStore();
@@ -235,9 +235,9 @@ function fillDiagnostics(box, entries){
 }
 function render(){
   if(currentView==='downloads'){renderDownloadCenter();return;}
-  const wanted=filter.value,filtered=wanted==='all'?items:items.filter(x=>x.kind===wanted);
-  const groups=groupMediaCandidates(filtered,selectedMediaRequests);
-  list.textContent='';empty.style.display=groups.length?'none':'block';count.textContent=String(groups.length);
+  const wanted=filter.value;
+  const groups=displayedMediaGroups(items,selectedMediaRequests,{filter:wanted});
+  list.textContent='';empty.style.display=groups.length?'none':'block';count.textContent=String(displayedVideoCount(items));
   for(const group of groups){
     const item=group.selected;
     const node=template.content.cloneNode(true); const article=node.querySelector('.item'); article.dataset.itemId=item.id; restoreExpandedDetails(article,item.id); const img=node.querySelector('.preview'), fallback=node.querySelector('.previewFallback');

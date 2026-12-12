@@ -1,5 +1,14 @@
 # StreamForge Browser Connector 1.8.1
 
+## StreamForge v1.8.13 – Ein Hauptstream statt zehn Medienanfragen
+
+Für die Black-Clover-Beispielseite mit einem **bestätigten 720p-HLS-Master** wird ab jetzt standardmäßig **nur dessen HLS-Karte** gezeigt; der orange Erweiterungszähler und die Zahl oben im Popup zeigen **1 statt 10**. Kleine direkte Anfragen desselben Players verschwinden nur aus der Standarddarstellung; die URLs und Download-Metadaten bleiben erhalten.
+
+Braucht ein ungewöhnlicher Player dennoch einen alternativen Direktlink, lässt sich dieser unter `Weitere Einstellungen → Stream-Typ filtern → Direkte Medien` weiterhin anzeigen. Die Umstellung erfolgt nur, wenn der HLS-Master tatsächlich aus dem Manifest heraus eine Auflösung und Qualitätsvarianten geliefert hat. Ohne bestätigten HLS-Stream bleibt die v1.8.12-Gruppierung aktiv. Laufende Transfers behalten eine sichtbare Statuskarte.
+
+**Installation:** Das ZIP von <https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.13> herunterladen, entpacken und den bestehenden Erweiterungsordner (mit `manifest.json`) aktualisieren. Danach `chrome://extensions` → StreamForge → **Neu laden**, Wiedergabeseite neu öffnen und die Anzeige prüfen. Ein Live-Test mit der aktualisierten Website steht zusätzlich zu den bestandenen automatischen Tests aus.
+
+
 ## Aktueller StreamForge Connector: v1.8.12
 
 **Neuerungen für aktualisierte Video-Player:** Werden zu einem Video viele direkte Requests gemeldet, fasst der Connector diese in einer Medienkarte mit `Medienanfragen dieses Players – Stream auswählen` zusammen. Ein vollständiger HTTP-200-Download wird bevorzugt; alle erkannten URLs bleiben wählbar. Teilantworten (`HTTP 206`) werden gekennzeichnet. Die eingehenden KB sind keine Qualitätsangabe. Bei verifizierter Auflösung kann `720p` etc. erscheinen; ohne tatsächliche Messung wird keine Qualität behauptet. HLS-/DASH-Playlists, ihre Tonspuren und andere Hoster bleiben unabhängig.

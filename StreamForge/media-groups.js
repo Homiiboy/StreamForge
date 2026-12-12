@@ -86,3 +86,62 @@ export function groupMediaCandidates(items=[], selection=new Map()) {
   }
   return groups;
 }
+
+
+// The player may issue dozens of HTTP range requests and both HLS variants
+// and direct media responses. When a measured, unencrypted HLS master with
+// variant options exists for a playback page, present that one verified stream
+// instead of cluttering the popup with raw network activity. This is purely a
+// display projection: raw candidates, audio and download IDs remain intact.
+const ACTIVE_DOWNLOAD_STATES=new Set(['queued','preparing','downloading','muxing','ready','saving']);
+function playbackPage(item){
+  try{
+    const u=new URL(String(item?.pageUrl||''));
+    if(!['http:','https:'].includes(u.protocol))return '';
+    u.hash='';
+    return u.href;
+  }catch{return ''}
+}
+function verifiedHlsMaster(item){
+  if(item?.kind!=='hls'||item.probe?.encrypted)return false;
+  const p=item.probe||{};
+  return Number.isFinite(Number(p.height))&&Number(p.height)>=144&&
+    Array.isArray(p.variantOptions)&&p.variantOptions.length>0;
+}
+function hlsPriority(item){
+ const p=item.probe||{};
+ const options=Array.isArray(p.variantOptions)?p.variantOptions:[];
+ const height=Number(p.height)||0;
+ const bandwidth=Number(p.bandwidth)||0;
+ const maxRate=Number(options[0]?.bandwidth)||0;
+ const active=ACTIVE_DOWNLOAD_STATES.has(item.download?.state)?1:0;
+ return active*1e12 + height*1e8 + Math.max(bandwidth,maxRate)*1e0 + (p.playlistType==='master'?1e6:0);
+}
+export function displayedMediaGroups(items=[],selection=new Map(),{filter='all'}={}){
+  // The explicit MEDIA filter remains a recovery path if an unusual player
+  // provides a misleading HLS master. Normal view shows one primary source.
+  const source=filter==='all'?items:items.filter(i=>i.kind===filter);
+  const groups=groupMediaCandidates(source,selection);
+  if(filter!=='all')return groups;
+  const bestByPage=new Map();
+  for(const g of groups){
+    const item=g.selected;
+    const page=playbackPage(item);
+    if(!page||!verifiedHlsMaster(item))continue;
+    const existing=bestByPage.get(page);
+    if(!existing||hlsPriority(item)>hlsPriority(existing.selected))bestByPage.set(page,g);
+  }
+  if(!bestByPage.size)return groups;
+  return groups.filter(g=>{
+    const item=g.selected;
+    const page=playbackPage(item);
+    if(!page||!bestByPage.has(page))return true;
+    if(g===bestByPage.get(page))return true;
+    // Do not conceal a separate transfer already running on the page. These
+    // must keep their progress and cancellation controls accessible.
+    return g.candidates.some(x=>ACTIVE_DOWNLOAD_STATES.has(x.download?.state));
+  });
+}
+export function displayedVideoCount(items=[]){
+ return displayedMediaGroups(items).length;
+}

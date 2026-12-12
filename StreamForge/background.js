@@ -3,7 +3,7 @@ import {extensionForMediaMime} from './export.js';
 import {subtitleSegments,mergeWebVttToSrt} from './subtitle-export.js';
 import {HistoryStore,TERMINAL_STATES,HISTORY_KEY} from './download-history.js';
 import { classifyCandidate, cleanUrl, displayName, makeCandidateKey, safeHostname, extensionFromUrl, safeFilename, hlsProbeContainsVariant } from "./media.js";
-import {mediaResponseInfo} from './media-groups.js';
+import {mediaResponseInfo,displayedVideoCount} from './media-groups.js';
 import { shouldRetryStatus, describeFetchFailure, failureInfo, formatDiagnostic, backoffMs } from "./network.js";
 import { profileFromObservedHeaders, cookieHeaderFromCookies, buildRequestHeaderRule, summarizeRequestProfile } from "./request-profile.js";
 import { buildMediaBasename, suggestNaming, validateNaming } from "./naming.js";
@@ -294,7 +294,7 @@ function getHeader(headers, name) {
   return h?.value || "";
 }
 async function readTab(tabId) { const key = stateKey(tabId); const data = await chrome.storage.session.get(key); return Array.isArray(data[key]) ? data[key] : []; }
-async function writeTab(tabId, items, { updateBadge: shouldUpdateBadge = true } = {}) { const key = stateKey(tabId); await chrome.storage.session.set({ [key]: items.slice(0, MAX_PER_TAB) }); if (shouldUpdateBadge) await updateBadge(tabId, items.length); }
+async function writeTab(tabId, items, { updateBadge: shouldUpdateBadge = true } = {}) { const key = stateKey(tabId); const stored=items.slice(0,MAX_PER_TAB); await chrome.storage.session.set({ [key]:stored }); if (shouldUpdateBadge) await updateBadge(tabId, displayedVideoCount(stored)); }
 async function readPreviews(tabId) { const key = previewKey(tabId); const data = await chrome.storage.session.get(key); return Array.isArray(data[key]) ? data[key] : []; }
 async function writePreviews(tabId, items) { await chrome.storage.session.set({ [previewKey(tabId)]: items.slice(0, 12) }); }
 async function readPageMeta(tabId) { const key = pageMetaKey(tabId); const data = await chrome.storage.session.get(key); return Array.isArray(data[key]) ? data[key] : []; }
@@ -323,7 +323,7 @@ async function choosePageMeta(tabId, partial={}) {
 
 async function updateBadge(tabId, count = null) {
   if (tabId < 0) return;
-  if (count === null) count = (await readTab(tabId)).length;
+  if (count === null) count = displayedVideoCount(await readTab(tabId));
   await chrome.action.setBadgeText({ tabId, text: count ? String(Math.min(count, 99)) : "" });
   await chrome.action.setBadgeBackgroundColor({ tabId, color: "#ff8a00" });
 }

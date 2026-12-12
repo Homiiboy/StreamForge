@@ -1,5 +1,8 @@
 # StreamForge
 
+> **StreamForge Browser Connector v1.8.13:** Wenn auf einer Videoseite ein bestätigter HLS-Hauptstream mit Auflösung (z. B. 720p) vorliegt, wird nur dessen Karte standardmäßig angezeigt. Der Icon-/Popup-Zähler zählt sichtbare Videos statt Netzwerkrequests. Andere URLs bleiben über die Filter zugänglich. [Release v1.8.13](https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.13) · [Changelog](./StreamForge/CHANGELOG.md). ForgeCore ist getrennt versioniert.
+
+
 > **StreamForge Browser Connector (aktuell v1.8.12):** Neue Player-Medienanfragen werden in einer Karte gebündelt und bleiben auswählbar; HTTP-Teilantworten werden gekennzeichnet und bekannte 720p-Auflösungen nicht mit Dateigrößen verwechselt. [Connector-Version v1.8.12](https://github.com/Homiiboy/StreamForge/releases/tag/v1.8.12) · [Changelog](./StreamForge/CHANGELOG.md). ForgeCore ist ein eigenständiges Projekt mit eingefrorenem Browser-Connector-Snapshot; historische Angaben weiter unten beziehen sich auf frühere Versionen.
 
 
