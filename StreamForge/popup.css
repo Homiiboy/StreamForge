@@ -106,3 +106,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .mediaRequestGroup select{width:100%;min-width:0;font-size:11px;padding:8px 9px}
 .mediaRequestHint{margin:6px 0 0;color:#a6c3df;font-size:10px;line-height:1.45}
 .mediaRequestWarning{margin:7px 0;padding:7px 9px;border-left:3px solid #efb357;background:#2c241a;color:#ffdfaf;font-size:11px;line-height:1.4}
+
+/* v1.8.16: wider toolbar popup, within Chromium's 800x600 limit. */
+body{width:800px;max-width:800px;height:600px;max-height:600px;display:flex;flex-direction:column;overflow:auto}
+body>header,body>.viewTabs,body>.advancedSettings,body>.quickGuide,body>.queueSummary,body>.queueControls,body>footer{flex-shrink:0}
+body>main,body>#downloadCenter,body>#empty{flex:1 0 180px;min-height:180px;max-height:none;overflow-y:auto}
+.item{grid-template-columns:150px minmax(0,1fr)}
+.itemBody{padding:14px}
+.item .title{font-size:15px}
+.item .host,.mediaRequestGroup select,.namingRow select,.namingRow input{font-size:12px}
+.item .namingRow>span{width:65px;flex-basis:65px}
+footer{margin-top:auto}
