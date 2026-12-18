@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { QUICK_PROBE_ATTEMPTS, ROBUST_PROBE_ATTEMPTS, probeTimeoutMs, hlsPlaylistType, buildProbeSummary, shouldProbeNow } from '../probe-utils.js';
 
-assert.equal(QUICK_PROBE_ATTEMPTS, 2);
+assert.equal(QUICK_PROBE_ATTEMPTS, 1);
 assert.equal(ROBUST_PROBE_ATTEMPTS, 5);
-assert.equal(probeTimeoutMs(1,'quick'), 7000);
-assert.equal(probeTimeoutMs(2,'quick'), 10000);
+assert.equal(probeTimeoutMs(1,'quick'), 4500);
+assert.equal(probeTimeoutMs(2,'quick'), 6000);
 assert.equal(probeTimeoutMs(1,'download'), 12000);
 assert.equal(probeTimeoutMs(3,'download'), 18000);
 assert.equal(hlsPlaylistType('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\na.m3u8'), 'master');
