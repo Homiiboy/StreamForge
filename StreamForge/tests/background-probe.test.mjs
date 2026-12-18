@@ -73,5 +73,8 @@ assert.equal(a.probe.playlistType, 'media');
 assert.equal(a.probe.summary, 'HLS · bereit');
 assert.equal(store.get(tabKey)[0].probe.summary, 'HLS · bereit');
 assert.equal(store.get(tabKey)[0].probeRetryAfter, 0);
+const third=await invoke({type:'sf_probe',tabId:7,candidate:structuredClone(candidate)});
+assert.equal(third.ok,true);
+assert.equal(fetchCalls,1,'subsequent identical requests should reuse the bounded in-memory cache');
 
 console.log('background probe tests: OK');
