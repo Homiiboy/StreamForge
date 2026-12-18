@@ -2,7 +2,7 @@ import {downloadsRelativePath,normalizeLibraryOptions} from './library-folders.j
 import {extensionForMediaMime} from './export.js';
 import {subtitleSegments,mergeWebVttToSrt} from './subtitle-export.js';
 import {HistoryStore,TERMINAL_STATES,HISTORY_KEY} from './download-history.js';
-import { classifyCandidate, cleanUrl, displayName, makeCandidateKey, safeHostname, extensionFromUrl, safeFilename, hlsProbeContainsVariant } from "./media.js";
+import { classifyCandidate, isMediaSegmentUrl, cleanUrl, displayName, makeCandidateKey, safeHostname, extensionFromUrl, safeFilename, hlsProbeContainsVariant } from "./media.js";
 import {mediaResponseInfo,displayedVideoCount} from './media-groups.js';
 import { shouldRetryStatus, describeFetchFailure, failureInfo, formatDiagnostic, backoffMs } from "./network.js";
 import { profileFromObservedHeaders, cookieHeaderFromCookies, buildRequestHeaderRule, summarizeRequestProfile } from "./request-profile.js";
@@ -25,6 +25,9 @@ const downloadJobs = new Map();
 const downloadHistory = new HistoryStore(chrome.storage.local);
 const requestBridgeRules = new Map();
 const probeInflight = new Map();
+const successfulProbes = new Map(); // bounded, short-lived, never persisted
+const PROBE_CACHE_TTL_MS = 45_000;
+const candidateWriteQueues = new Map();
 const pendingDownloadStatus = new Map();
 const progressFlushTimers = new Map();
 const PROGRESS_STORAGE_INTERVAL_MS = 900;
@@ -297,7 +300,9 @@ function getHeader(headers, name) {
   const h = (headers || []).find(x => String(x.name || "").toLowerCase() === n);
   return h?.value || "";
 }
-async function readTab(tabId) { const key = stateKey(tabId); const data = await chrome.storage.session.get(key); return Array.isArray(data[key]) ? data[key] : []; }
+async function readTab(tabId) { const key=stateKey(tabId);const data=await chrome.storage.session.get(key);
+  return Array.isArray(data[key])?data[key].filter(x=>!isMediaSegmentUrl(x.url)||
+    ['queued','preparing','downloading','muxing','ready','saving'].includes(x.download?.state)):[]; }
 async function writeTab(tabId, items, { updateBadge: shouldUpdateBadge = true } = {}) { const key = stateKey(tabId); const stored=items.slice(0,MAX_PER_TAB); await chrome.storage.session.set({ [key]:stored }); if (shouldUpdateBadge) await updateBadge(tabId, displayedVideoCount(stored)); }
 async function readPreviews(tabId) { const key = previewKey(tabId); const data = await chrome.storage.session.get(key); return Array.isArray(data[key]) ? data[key] : []; }
 async function writePreviews(tabId, items) { await chrome.storage.session.set({ [previewKey(tabId)]: items.slice(0, 12) }); }
@@ -357,7 +362,7 @@ async function choosePreview(tabId, partial) {
 
 async function addCandidate(tabId, partial) {
   if (tabId < 0) return;
-  const url = cleanUrl(partial.url); if (!url) return;
+  const url = cleanUrl(partial.url); if (!url || isMediaSegmentUrl(url)) return;
   const kind = partial.kind || classifyCandidate({ url, contentType: partial.contentType, resourceType: partial.resourceType });
   if (!kind) return;
   const mediaMeta = await choosePageMeta(tabId, partial);
@@ -400,6 +405,14 @@ async function addCandidate(tabId, partial) {
   await writeTab(tabId, items);
 }
 
+// Serialize simultaneous network/DOM insertions so stored hits and badge counts are not lost.
+function queueCandidate(tabId,partial){
+  const previous=candidateWriteQueues.get(tabId)||Promise.resolve();
+  const task=previous.catch(()=>{}).then(()=>addCandidate(tabId,partial));
+  candidateWriteQueues.set(tabId,task);
+  task.finally(()=>{if(candidateWriteQueues.get(tabId)===task)candidateWriteQueues.delete(tabId);}).catch(()=>{});
+  return task;
+}
 function parseAttrs(line) {
   const out = {}; const raw = line.includes(":") ? line.slice(line.indexOf(":") + 1) : line;
   const re = /([A-Z0-9-]+)=((?:"[^"]*")|[^,]*)/gi; let m;
@@ -498,6 +511,7 @@ async function runProbeCandidate(c, tabId = null, mode = 'quick') {
   try {
     bridge = await prepareRequestBridge(probeJob, c.url);
     const text = await probeManifestText(c.url, c, { mode, label: c.kind === 'hls' ? 'HLS-Manifest' : 'DASH-Manifest' });
+    if(c.kind==='hls'&&!/^\s*#EXTM3U\b/.test(text))throw Error('Keine gültige HLS-Playlist empfangen.');
     const probe = c.kind === 'hls' ? parseHls(text, c.url) : parseDash(text);
     const summary = buildProbeSummary(c.kind, probe);
     return { ...probe, requestContext: bridge ? { cookieCount: bridge.cookieCount || 0, flags: bridge.flags || [], active: Boolean(bridge.ok) } : null, summary };
@@ -506,10 +520,17 @@ async function runProbeCandidate(c, tabId = null, mode = 'quick') {
 
 async function probeCandidate(c, tabId = null, { mode = 'quick' } = {}) {
   if (c.probe) return c.probe;
-  const key = `${mode}|${Number.isInteger(tabId) ? tabId : -1}|${makeCandidateKey(c)}`;
-  if (probeInflight.has(key)) return probeInflight.get(key);
-  const task = runProbeCandidate(c, tabId, mode).finally(() => probeInflight.delete(key));
-  probeInflight.set(key, task);
+  const key=`${mode}|${Number.isInteger(tabId)?tabId:-1}|${c.kind}|${c.url}|${c.referer||''}`;
+  if(probeInflight.has(key))return probeInflight.get(key);
+  const cached=successfulProbes.get(key);
+  if(cached&&Date.now()-cached.at<PROBE_CACHE_TTL_MS)return cached.probe;
+  if(cached)successfulProbes.delete(key);
+  const task=runProbeCandidate(c,tabId,mode).then(probe=>{
+    successfulProbes.set(key,{probe,at:Date.now()});
+    while(successfulProbes.size>64)successfulProbes.delete(successfulProbes.keys().next().value);
+    return probe;
+  }).finally(()=>probeInflight.delete(key));
+  probeInflight.set(key,task);
   return task;
 }
 
@@ -571,7 +592,7 @@ chrome.webRequest.onHeadersReceived.addListener(details => {
   const kind = classifyCandidate({ url: details.url, contentType, resourceType: details.type }); if (!kind) return;
   const ctx = requestContext.get(details.requestId) || {}; const contentLength = Number(getHeader(details.responseHeaders, "content-length") || 0);
   const responseInfo=mediaResponseInfo(details.responseHeaders,details.statusCode);
-  chrome.tabs.get(details.tabId).then(tab => addCandidate(details.tabId, {
+  chrome.tabs.get(details.tabId).then(tab => queueCandidate(details.tabId, {
     url: details.url, kind, contentType, contentLength, ...responseInfo, resourceType: details.type,
     pageUrl: tab.url || "", frameUrl: details.documentUrl || details.initiator || "",
     referer: ctx.referer || details.documentUrl || tab.url || "", origin: ctx.origin || "", requestProfile: ctx.requestProfile || {}, frameId: Number.isInteger(ctx.frameId) ? ctx.frameId : details.frameId,
@@ -586,7 +607,7 @@ function launchStreamForge(c, action = "analyze") {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type === "sf_candidate" && sender.tab?.id >= 0) { addCandidate(sender.tab.id, { ...message.candidate, pageUrl: sender.tab.url || message.candidate?.pageUrl || "", frameUrl: message.candidate?.frameUrl || sender.url || "", source: "dom" }).then(() => sendResponse({ ok: true })); return true; }
+  if (message?.type === "sf_candidate" && sender.tab?.id >= 0) { queueCandidate(sender.tab.id, { ...message.candidate, pageUrl: sender.tab.url || message.candidate?.pageUrl || "", frameUrl: message.candidate?.frameUrl || sender.url || "", source: "dom" }).then(() => sendResponse({ ok: true })).catch(e=>sendResponse({ok:false,error:String(e?.message||e)})); return true; }
   if (message?.type === "sf_preview" && sender.tab?.id >= 0) { rememberPreview(sender.tab.id, { ...message.preview, frameUrl: message.preview?.frameUrl || sender.url || "" }).then(() => sendResponse({ ok: true })); return true; }
   if (message?.type === "sf_page_meta" && sender.tab?.id >= 0) { rememberPageMeta(sender.tab.id, { ...message.meta, frameUrl: message.meta?.frameUrl || sender.url || "", isTop: sender.frameId === 0 || Boolean(message.meta?.isTop) }).then(() => sendResponse({ ok: true })); return true; }
   if(message?.type==='sf_set_jellyfin_category'&&message.naming&&message.category){
