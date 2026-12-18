@@ -53,6 +53,10 @@ export function mediaChoiceLabel(item={},index=0){
   return [String(index+1)+'.',quality||status,size,name].filter(Boolean).join(' · ');
 }
 
+export function isVoePlayerSource(item={}) {
+  return [item.pageUrl,item.frameUrl,item.referer,item.title]
+    .some(value=>/(?:^|[^a-z0-9])voe(?:\.[a-z]+|[^a-z0-9]|$)/i.test(String(value||'')));
+}
 function mediaRole(item){
  const mime=String(item.contentType||'').toLowerCase();
  if(mime.startsWith('audio/'))return 'audio';
@@ -70,7 +74,9 @@ export function groupMediaCandidates(items=[], selection=new Map()) {
     // "the same file". Alternatives are preserved for explicit selection.
     const host=String(item.host||'').toLowerCase();
     const page=String(item.pageUrl||'').split('#')[0];
-    const key=item.kind==='media'&&host&&page?JSON.stringify([page,host,mediaRole(item)]):'solo:'+item.id;
+    // VOE may issue requests from multiple CDN hosts for a single playback.
+    const source=isVoePlayerSource(item)?'voe-player':host;
+    const key=item.kind==='media'&&source&&page?JSON.stringify([page,source,mediaRole(item)]):'solo:'+item.id;
     if(!byKey.has(key)){
       const group={key,candidates:[],selected:item,grouped:false};
       byKey.set(key,group);groups.push(group);
@@ -105,8 +111,9 @@ function playbackPage(item){
 function verifiedHlsMaster(item){
   if(item?.kind!=='hls'||item.probe?.encrypted)return false;
   const p=item.probe||{};
-  return Number.isFinite(Number(p.height))&&Number(p.height)>=144&&
-    Array.isArray(p.variantOptions)&&p.variantOptions.length>0;
+  return (Number.isFinite(Number(p.height))&&Number(p.height)>=144&&
+    Array.isArray(p.variantOptions)&&p.variantOptions.length>0) ||
+    (isVoePlayerSource(item)&&p.playlistType==='media');
 }
 function hlsPriority(item){
  const p=item.probe||{};
@@ -137,6 +144,9 @@ export function displayedMediaGroups(items=[],selection=new Map(),{filter='all'}
     const page=playbackPage(item);
     if(!page||!bestByPage.has(page))return true;
     if(g===bestByPage.get(page))return true;
+    // VOE media playlists must not hide an unrelated provider on the same page.
+    const chosen=bestByPage.get(page).selected;
+    if(isVoePlayerSource(chosen)&&!isVoePlayerSource(item))return true;
     // Do not conceal a separate transfer already running on the page. These
     // must keep their progress and cancellation controls accessible.
     return g.candidates.some(x=>ACTIVE_DOWNLOAD_STATES.has(x.download?.state));
