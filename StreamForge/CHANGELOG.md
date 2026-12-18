@@ -1,5 +1,19 @@
 # StreamForge Browser Connector – Changelog
 
+## v1.8.16 – VOE-Erkennung, schnellere Analyse und größeres Popup
+
+- **VOE:** Segmentdateien wie `seg-20-v1.m4s`, `.cmfv`, `.cmfa`, `.ts` und `.mp2t` werden unabhängig vom vom Server gelieferten MIME-Typ nicht mehr als eigenständige vollständige Video-Treffer angezeigt. Bereits gespeicherte Fragmenttreffer werden aus der normalen Liste herausgefiltert, laufende Downloads bleiben erreichbar.
+- **Gruppierung:** Zusammengehörige direkte VOE-Medienanfragen derselben Wiedergabeseite werden auch über mehrere CDN-Domains hinweg in einer Karte mit auswählbaren Alternativen zusammengefasst. Andere Player und Episoden bleiben separat.
+- **Manifest bevorzugen:** Eine überprüfte unverschlüsselte VOE-HLS-Medienplaylist kann den Haupttreffer bilden. Die HLS-/MEDIA-Filter bewahren Zugriff auf Quellen, laufende Übertragungen werden nie versteckt.
+- **Badge:** Browser-Badge und Popup-Zähler verwenden dieselbe Gruppierungslogik. Parallele Chrome-Network-Events werden beim Speichern seriell abgearbeitet, sodass einzelne Treffer nicht durch konkurrierende Schreibvorgänge verlorengehen.
+- **Analyse:** Im Popup werden nur noch HLS-/DASH-Manifeste automatisch untersucht, höchstens vier pro Durchlauf mit maximal zwei gleichzeitigen Prüfungen. Wahrscheinliche Master-Playlists kommen zuerst.
+- **Timeout und Cache:** Schnellprobe nun maximal ein Abruf mit 4,5 Sekunden Timeout. Erneute identische erfolgreiche Probes nutzen einen kurzlebigen (45 Sekunden), auf 64 Einträge begrenzten Arbeitsspeicher-Cache. Der robuste Download-Modus bleibt bei fünf Versuchen mit längeren Zeitlimits.
+- **UI:** Browser-Popup breiter (800 px), mit größeren Bildern, übersichtlicheren Formularen und vertikalem Scrollen innerhalb der maximalen Chrome-Popup-Höhe.
+- **Kompatibilität:** Download-, Muxing- und Jellyfin-Kategorien aus 1.8.15 bleiben erhalten. Automatisierte Tests decken VOE-CDN-Gruppierung, Segment-Ausschluss, Badge, Timeout, Cache und bestehende Downloadpfade ab.
+- **Hinweis:** Ein reales VOE-/ZimaOS-Browsertesting ist zusätzlich zur CI-Testsuite erforderlich; einzelne Player können veränderte URL-Muster verwenden.
+
+
+
 ## v1.8.15 – Jellyfin-Kategorie je Serie dauerhaft merken
 
 - Die manuelle Auswahl `Jellyfin` (z. B. `Animes`, `Animation`, `Cartoon`, `Tv Shows`, `Anime Movies`, `Movies`) wird jetzt **im persistenten Browser-Erweiterungsspeicher** gesichert, statt nur in einer flüchtigen Popup-`Map`.

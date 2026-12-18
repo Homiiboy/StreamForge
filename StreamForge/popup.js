@@ -531,32 +531,40 @@ function render(){
   }
 }
 async function enrichVisible({force=false}={}){
-  if (enrichRunning) return;
-  enrichRunning = true;
-  let changed = false;
-  try {
-    const now = Date.now();
-    const activeDownload = items.some(x => ['preparing','downloading','muxing','saving'].includes(x.download?.state));
-    const pending = activeDownload ? [] : items.slice(0,12).filter(item => force ? !item.probe : shouldProbeNow(item, now));
-    let cursor = 0;
-    const workerCount = Math.min(3, pending.length);
-    const workers = Array.from({ length: workerCount }, async () => {
-      while (cursor < pending.length) {
-        const item = pending[cursor++];
-        try {
-          const r = await chrome.runtime.sendMessage({ type:'sf_probe', tabId, candidate:item, mode:'quick' });
-          if (r?.ok && r.probe) { item.probe=r.probe; item.probeError=''; item.probeDiagnostic=null; item.probeRetryAfter=0; changed=true; }
-          else if (r?.error) { item.probeError=r.error; item.probeDiagnostic=r.diagnostic||{code:'PROBE_FAILED',title:'Manifest-Analyse fehlgeschlagen',text:r.error}; item.probeRetryAfter=Date.now()+30_000; changed=true; }
-        } catch (err) {
-          item.probeError=String(err?.message||err); item.probeRetryAfter=Date.now()+30_000; changed=true;
+  if(enrichRunning)return;
+  enrichRunning=true;
+  let changed=false;
+  try{
+    const now=Date.now();
+    const activeDownload=items.some(x=>['preparing','downloading','muxing','saving'].includes(x.download?.state));
+    if(activeDownload)return;
+    const readyPages=new Set(items.filter(x=>x.kind==='hls'&&!x.probe?.encrypted&&
+      ((Number(x.probe?.height)>=144&&x.probe?.variantOptions?.length>0) ||
+       (x.probe?.playlistType==='media'&&/voe/i.test([x.pageUrl,x.frameUrl,x.title].join(' ')))))
+      .map(x=>x.pageUrl));
+    // Analyze HLS/DASH manifests only: video/mp4 response data needs no network probe.
+    // Prefer likely master playlists and cap a pass to four URLs.
+    const pending=items.filter(x=>['hls','dash'].includes(x.kind)&&!readyPages.has(x.pageUrl)&&
+      (force?!x.probe:shouldProbeNow(x,now)))
+      .sort((a,b)=>{
+        const weight=x=>/master|index|playlist/i.test(x.url||'')?2:0;
+        return weight(b)-weight(a)||(b.lastSeen||0)-(a.lastSeen||0);
+      }).slice(0,4);
+    let cursor=0;
+    const workers=Array.from({length:Math.min(2,pending.length)},async()=>{
+      while(cursor<pending.length){
+        const item=pending[cursor++];
+        try{
+          const r=await chrome.runtime.sendMessage({type:'sf_probe',tabId,candidate:item,mode:'quick'});
+          if(r?.ok&&r.probe){item.probe=r.probe;item.probeError='';item.probeDiagnostic=null;item.probeRetryAfter=0;changed=true;}
+          else if(r?.error){item.probeError=r.error;item.probeDiagnostic=r.diagnostic||{code:'PROBE_FAILED',title:'Manifest-Analyse fehlgeschlagen',text:r.error};item.probeRetryAfter=Date.now()+60_000;changed=true;}
+        }catch(err){
+          item.probeError=String(err?.message||err);item.probeRetryAfter=Date.now()+60_000;changed=true;
         }
       }
     });
     await Promise.all(workers);
-  } finally {
-    enrichRunning = false;
-    if (changed) requestRender();
-  }
+  }finally{enrichRunning=false;if(changed)requestRender();}
 }
 
 list.addEventListener('focusin',e=>{

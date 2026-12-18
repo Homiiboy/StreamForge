@@ -26,6 +26,11 @@ export function canonicalUrlForDedup(raw) {
   } catch { return value; }
 }
 
+export function isMediaSegmentUrl(raw) {
+  const cleaned=cleanUrl(raw);if(!cleaned)return false;
+  try {const path=new URL(cleaned).pathname.toLowerCase();return SEGMENT_EXTENSIONS.some(ext=>path.endsWith(ext));}
+  catch{return false;}
+}
 export function mediaKindFromUrl(raw) {
   const value = cleanUrl(raw); if (!value) return null;
   let path = ""; try { path = new URL(value).pathname.toLowerCase(); } catch { return null; }
@@ -48,6 +53,8 @@ export function mediaKindFromContentType(raw) {
 }
 
 export function classifyCandidate({url, contentType, resourceType}) {
+  // A segment MIME (often video/mp4) must not override its .m4s/.ts path.
+  if(isMediaSegmentUrl(url))return null;
   return mediaKindFromUrl(url) || mediaKindFromContentType(contentType) || (resourceType === "media" && cleanUrl(url) ? "media" : null);
 }
 

@@ -1,11 +1,11 @@
-export const QUICK_PROBE_ATTEMPTS = 2;
+export const QUICK_PROBE_ATTEMPTS = 1;
 export const ROBUST_PROBE_ATTEMPTS = 5;
 export const PROBE_RETRY_COOLDOWN_MS = 30_000;
 
 export function probeTimeoutMs(attempt = 1, mode = 'quick') {
   const n = Math.max(1, Number(attempt || 1));
   if (mode === 'download') return n <= 2 ? 12_000 : 18_000;
-  return n <= 1 ? 7_000 : 10_000;
+  return n <= 1 ? 4_500 : 6_000;
 }
 
 export function hlsPlaylistType(text = '') {
