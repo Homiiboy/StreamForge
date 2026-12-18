@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "StreamForge Connector",
   "short_name": "StreamForge",
-  "version": "1.8.15",
-  "description": "StreamForge Connector: dauerhafte Jellyfin-Zielordner je Film/Serie und automatische HLS-Downloads.",
+  "version": "1.8.16",
+  "description": "StreamForge Connector: VOE-Mehrfachtreffer bereinigt, schnellere Stream-Analyse und dauerhafte Jellyfin-Zielordner.",
   "permissions": [
     "activeTab",
     "storage",
