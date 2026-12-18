@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 const realSetTimeout = globalThis.setTimeout;
 const realClearTimeout = globalThis.clearTimeout;
-// Scale timers so the production 7s/10s quick-probe timeout can be tested fast.
+// Scale timers so the production 4.5s quick-probe timeout can be tested fast.
 globalThis.setTimeout = (fn, ms = 0, ...args) => realSetTimeout(fn, Math.max(1, Math.round(Number(ms || 0) / 100)), ...args);
 globalThis.clearTimeout = id => realClearTimeout(id);
 
@@ -46,7 +46,7 @@ const result=await invoke({type:'sf_probe',tabId:9,candidate});
 const elapsed=Date.now()-started;
 assert.equal(result.ok,false);
 assert.match(result.error,/Timeout|Zeitüberschreitung|abgebrochen/i);
-assert.equal(fetchCalls,2,'quick probe should stop after two attempts');
+assert.equal(fetchCalls,1,'quick probe should stop after one attempt');
 assert.ok(elapsed<1000,`scaled body-timeout test should finish quickly, got ${elapsed}ms`);
 assert.ok(Number(store.get(tabKey)[0].probeRetryAfter||0)>Date.now());
 
